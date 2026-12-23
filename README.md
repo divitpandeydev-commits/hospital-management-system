@@ -49,9 +49,12 @@ Prerequisites: Node.js 20+, MongoDB running locally (or an Atlas URI).
 ```bash
 # Backend
 cd server
-cp .env.example .env        # fill MONGO_URI + JWT_SECRET
+cp .env.example .env        # fill MONGO_URI + a real JWT_SECRET (32+ chars)
 npm install
 npm run dev                 # http://localhost:5000/api/health
+                            # boot fails fast with a clear message if the
+                            # env is incomplete or MongoDB is unreachable
+                            # (connection is retried with backoff first)
 
 # Frontend (new terminal)
 cd client
@@ -68,7 +71,7 @@ cd server && npm test
 
 ## Roadmap (60 days)
 
-- [x] **Phase 1 — Foundation, auth & roles** (Days 1–7): scaffold, DB, user model, register/login, JWT + role guards, auth screens
+- [ ] **Phase 1 — Foundation, auth & roles** (Days 1–7): scaffold ✅, DB connection + env validation ✅, user model, register/login, JWT + role guards, auth screens
 - [ ] **Phase 2 — Patients, doctors & departments** (Days 8–14)
 - [ ] **Phase 3 — Appointments & scheduling** (Days 15–21): slots, booking, OPD queue
 - [ ] **Phase 4 — Medical records & prescriptions** (Days 22–28)
@@ -82,7 +85,7 @@ cd server && npm test
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| GET | `/api/health` | Public | Liveness probe |
+| GET | `/api/health` | Public | Liveness probe (includes database connection state) |
 
 More endpoints land phase by phase; this table grows with them.
 

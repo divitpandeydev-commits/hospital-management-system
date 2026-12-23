@@ -16,6 +16,9 @@ test('GET /api/health returns 200 ok', async () => {
   const body = await res.json();
   assert.equal(body.status, 'ok');
   assert.equal(body.service, 'hospital-management-server');
+  // Tests never connect to MongoDB, so liveness still reports 200 with the
+  // database state shown as disconnected.
+  assert.equal(body.database, 'disconnected');
 });
 
 test('unknown route returns 404 with error shape', async () => {
