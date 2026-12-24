@@ -71,7 +71,7 @@ cd server && npm test
 
 ## Roadmap (60 days)
 
-- [ ] **Phase 1 — Foundation, auth & roles** (Days 1–7): scaffold ✅, DB connection + env validation ✅, user model, register/login, JWT + role guards, auth screens
+- [ ] **Phase 1 — Foundation, auth & roles** (Days 1–7): scaffold ✅, DB connection + env validation ✅, user model + roles + bcrypt hashing ✅, register/login, JWT + role guards, auth screens
 - [ ] **Phase 2 — Patients, doctors & departments** (Days 8–14)
 - [ ] **Phase 3 — Appointments & scheduling** (Days 15–21): slots, booking, OPD queue
 - [ ] **Phase 4 — Medical records & prescriptions** (Days 22–28)
