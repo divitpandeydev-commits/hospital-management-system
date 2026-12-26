@@ -68,6 +68,13 @@ function parseEnv(source = process.env, { strict = false } = {}) {
     }
   }
 
+  // Token lifetime: "7d" / "12h" / "30m" / "3600s" / bare seconds.
+  // utils/token.js parses the same format for the cookie max-age.
+  const jwtExpiresIn = (source.JWT_EXPIRES_IN || '7d').trim();
+  if (!/^\d+[smhd]?$/.test(jwtExpiresIn) || Number.parseInt(jwtExpiresIn, 10) <= 0) {
+    problems.push(`JWT_EXPIRES_IN must look like 7d, 12h, 30m or 3600s (got "${jwtExpiresIn}")`);
+  }
+
   const clientUrl = source.CLIENT_URL || 'http://localhost:5173';
   try {
     const parsed = new URL(clientUrl);
@@ -80,7 +87,7 @@ function parseEnv(source = process.env, { strict = false } = {}) {
 
   if (problems.length > 0) throw new EnvValidationError(problems);
 
-  return Object.freeze({ port, nodeEnv, mongoUri, jwtSecret, clientUrl });
+  return Object.freeze({ port, nodeEnv, mongoUri, jwtSecret, jwtExpiresIn, clientUrl });
 }
 
 // Default (lenient) config used by the app and tests.

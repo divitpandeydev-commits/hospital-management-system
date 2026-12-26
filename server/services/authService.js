@@ -1,6 +1,6 @@
 // Authentication business logic.
 //
-// Day 4: public registration. Self-registration always creates a *patient*
+// Day 4: public registration. Day 5: login + JWT issue (bottom of file). Self-registration always creates a *patient*
 // account — accepting a client-supplied role here would let anyone register
 // themselves as an admin. Staff accounts (admin/doctor/receptionist) are
 // created by an admin through a protected endpoint in a later phase, so a
@@ -10,7 +10,9 @@
 // The User model is injectable so route tests can run against an in-memory
 // fake without a database; production uses the real Mongoose model, whose
 // pre-save hook bcrypt-hashes the password (see models/User.js).
+const bcrypt = require('bcryptjs');
 const ApiError = require('../utils/ApiError');
+const { signToken } = require('../utils/token');
 const { User } = require('../models/User');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -105,4 +107,67 @@ async function registerUser(input, { UserModel = User } = {}) {
   }
 }
 
-module.exports = { registerUser, validateRegisterInput };
+// A real bcrypt hash of a throwaway password, compared against when the
+// email is unknown so "no such account" takes about as long as "wrong
+// password" and login timing cannot be used to enumerate accounts.
+const DUMMY_PASSWORD_HASH =
+  '$2b$12$Su0vGi9W3.b1xFN4ZzGjuuw6.so.epy7QhRvwCIbQ6hecSawnFF02';
+
+function validateLoginInput(input) {
+  if (!isPlainObject(input)) {
+    throw new ApiError(400, 'Request body must be a JSON object');
+  }
+  const details = [];
+  const email =
+    typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    details.push('Email must be a valid email address');
+  }
+  const password = typeof input.password === 'string' ? input.password : '';
+  if (!password) {
+    details.push('Password is required');
+  }
+  if (details.length > 0) {
+    throw new ApiError(400, 'Validation failed', details);
+  }
+  return { email, password };
+}
+
+/**
+ * Log a user in and issue a JWT.
+ * Unknown email and wrong password both return the same generic 401
+ * (and both pay a bcrypt comparison) so the endpoint reveals neither
+ * whether an account exists nor which field was wrong. A deactivated
+ * account is only revealed (403) after the password checks out.
+ * The password field is select:false on the model, so it is requested
+ * explicitly here and never leaves the server (toJSON strips it).
+ */
+async function loginUser(input, { UserModel = User, sign = signToken } = {}) {
+  const { email, password } = validateLoginInput(input);
+
+  let query = UserModel.findOne({ email });
+  if (query && typeof query.select === 'function') {
+    query = query.select('+password');
+  }
+  const user = await query;
+
+  if (!user) {
+    await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+    throw new ApiError(401, 'Invalid email or password');
+  }
+
+  const passwordMatches = await user.comparePassword(password);
+  if (!passwordMatches) {
+    throw new ApiError(401, 'Invalid email or password');
+  }
+  if (user.isActive === false) {
+    throw new ApiError(403, 'This account has been deactivated. Please contact the hospital administrator.');
+  }
+
+  user.lastLoginAt = new Date();
+  if (typeof user.save === 'function') await user.save();
+
+  return { user, token: sign(user) };
+}
+
+module.exports = { registerUser, validateRegisterInput, loginUser, validateLoginInput };

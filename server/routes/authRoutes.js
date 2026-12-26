@@ -1,13 +1,19 @@
 // Authentication routes, mounted under /api/auth (see routes/index.js).
-// Registration gets the stricter auth rate limiter: account creation is a
-// classic abuse target, unlike ordinary read traffic.
+// Both endpoints get the stricter auth rate limiter: account creation
+// and credential guessing are classic abuse targets, unlike ordinary
+// read traffic.
 const { Router } = require('express');
-const { register } = require('../controllers/authController');
+const { register, login } = require('../controllers/authController');
 const { authLimiter } = require('../middleware/rateLimit');
 
-function createAuthRoutes({ registerHandler = register, limiter = authLimiter } = {}) {
+function createAuthRoutes({
+  registerHandler = register,
+  loginHandler = login,
+  limiter = authLimiter,
+} = {}) {
   const router = Router();
   router.post('/register', limiter, registerHandler);
+  router.post('/login', limiter, loginHandler);
   return router;
 }
 
